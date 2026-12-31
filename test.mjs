@@ -35,4 +35,6 @@ for (const state of new Set(data.map(row => row.state))) {
     assert.deepEqual(actual, expected);
   }
 }
+assert.equal(search(data, "Agro").length, 59);
+assert.equal(search(data, "Agor").length, 59);
 console.log('Passed identifiers, aliases, typos, twins, 40 filter combinations, invalid CSV and edge cases.');

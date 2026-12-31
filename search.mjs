@@ -61,7 +61,9 @@ function score(key, query) {
   if (key === query) return 0;
   if (key.startsWith(query)) return 1;
   if (key.includes(query)) return 2;
-  if (query.length < 4 || query.length > key.length + 1) return Infinity;
+  // Four-letter typos require a whole word. "Agro" is one edit away
+  // from the prefix "Aaro" of Aarohan, which is a different company family.
+  if (query.length < 5 || query.length > key.length + 1) return Infinity;
   for (const size of [query.length, query.length + 1, query.length - 1]) {
     if (oneEdit(query, key.slice(0, size))) return 3;
   }

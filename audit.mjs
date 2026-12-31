@@ -51,3 +51,12 @@ for (const field of ['name', 'old_name', 'company_number']) {
   }
   console.log(field, {total, literal, found, first, firstPage, unchanged, misses});
 }
+
+for (const length of [1, 2, 3, 4, 5]) {
+  const counts = rows.map(row => search(rows, row.keys[0].slice(0, length))
+    .filter(hit => hit.rank < 3).length).sort((a, b) => a - b);
+  const mid = counts.length / 2;
+  console.log('Literal prefix sample', length, 'median hits', (counts[mid - 1] + counts[mid]) / 2);
+}
+for (const query of ['agro', 'agor', 'Logistcis', 'Everline Foods Ptv Ltd'])
+  console.log(query, search(rows, query).length);
