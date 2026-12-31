@@ -1,4 +1,4 @@
-import { parseCSV, search, filter } from './search.mjs?v=2';
+import { parseCSV, search, filter } from './search.mjs?v=3';
 
 const form = document.querySelector('[role=search]');
 const input = form.querySelector('input');

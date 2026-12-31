@@ -13,7 +13,8 @@ export function parseCSV(text) {
     ids.add(id);
     return {
       ...Object.fromEntries(fields.map((field, i) => [field, values[i]])),
-      keys: [normalise(name), old && normalise(old), normalise(id)]
+      keys: [normalise(name), normalise(old), normalise(id)],
+      alternatives: [nameVariants(name), nameVariants(old), []]
     };
   });
 }
@@ -21,6 +22,25 @@ export function parseCSV(text) {
 export function normalise(value) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
     .replace(/\bpvt\b/g, 'private').replace(/\bltd\b/g, 'limited').replaceAll(' ', '');
+}
+
+// Keep both long and short legal forms. Expanding only recognised abbreviations
+// would make a typo such as "Ptv Ltd" too far from "Private Limited".
+function nameVariants(value) {
+  if (!value) return [];
+  const words = value.toLowerCase().match(/[a-z0-9]+/g);
+  const variants = new Set(words);
+  for (const suffix of ['private', 'pvt']) {
+    for (const ending of ['limited', 'ltd']) {
+      variants.add(words.map(word => {
+        if (word === 'private' || word === 'pvt') return suffix;
+        if (word === 'limited' || word === 'ltd') return ending;
+        return word;
+      }).join(''));
+    }
+  }
+  variants.delete(normalise(value));
+  return [...variants];
 }
 
 // One insertion, deletion, substitution or adjacent transposition.
@@ -56,7 +76,11 @@ export function search(records, input) {
   if (exact) return [{ record: exact, field: 2, rank: 0 }];
   const hits = [];
   for (const record of records) {
-    const scores = record.keys.map(key => score(key, query));
+    const scores = record.keys.map((key, field) => {
+      const primary = score(key, query);
+      if (primary !== Infinity || query.length < 4) return primary;
+      return record.alternatives[field].some(alias => oneEdit(query, alias)) ? 3 : Infinity;
+    });
     const rank = Math.min(...scores);
     if (Number.isFinite(rank)) hits.push({ record, rank, field: scores.indexOf(rank) });
   }

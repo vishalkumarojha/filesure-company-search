@@ -22,4 +22,17 @@ for (const input of ['Chandkia', 'Chandikka', 'Chandka', 'Chandxka', 'U63241UP20
   assert(search(data, input).some(hit => hit.record === data[0]));
 for (const input of ['???', 'x'.repeat(10000), 'zzyyqq']) assert.equal(search(data, input).length, 0);
 assert.equal(search(data, '  ').length, 600);
-console.log('Passed all records, aliases, typos, twins, filters and edge cases.');
+assert.equal(search(data, 'Manthan Logistics').length, 7);
+assert.equal(search(data, 'Everline Foods Ptv Ltd')[0].record.company_number, 'U91543WB1991PTC100411');
+assert(search(data, 'Logistcis').some(h => h.record.name.includes('Logistics')));
+assert.throws(() => parseCSV('invalid header'));
+const csv = readFileSync(new URL('./companies.csv', import.meta.url), 'utf8').trim();
+assert.throws(() => parseCSV(csv + '\n' + csv.split('\n')[1]), /duplicate/);
+for (const state of new Set(data.map(row => row.state))) {
+  for (const status of new Set(data.map(row => row.status))) {
+    const actual = filter(search(data, ''), state, status).map(hit => hit.record);
+    const expected = data.filter(row => row.state === state && row.status === status);
+    assert.deepEqual(actual, expected);
+  }
+}
+console.log('Passed identifiers, aliases, typos, twins, 40 filter combinations, invalid CSV and edge cases.');
