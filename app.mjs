@@ -94,7 +94,13 @@ async function load() {
 
 form.oninput = render;
 form.onsubmit = event => { event.preventDefault(); render(); };
-form.onreset = () => { queueMicrotask(render); input.focus(); };
+// Set all controls before rendering, independent of the native reset event timing.
+form.onreset = event => {
+  event.preventDefault();
+  input.value = state.value = status.value = '';
+  render();
+  input.focus();
+};
 more.onclick = appendPage;
 for (const button of form.querySelectorAll('.examples button')) {
   button.onclick = () => {
