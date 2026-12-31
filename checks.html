@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company search · Layout checks</title>
+<style>
+body {font:16px system-ui;background:#fcf9f2;margin:20px}
+button {padding:10px;margin:3px;cursor:pointer}
+iframe {display:block;border:1px solid;height:860px;margin-top:12px}
+</style>
+<h1>Responsive layout checks</h1>
+<p>Runs against the live app at five viewport widths. Select a width to inspect the layout.</p>
+<div></div>
+<output aria-live="polite">Checking…</output>
+<iframe title="Company search preview" width="390"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const output = document.querySelector('output');
+const widths = [320, 390, 768, 1024, 1440];
+const failures = [];
+const wait = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+frame.onload = async () => {
+  const doc = frame.contentDocument;
+  const find = selector => doc.querySelector(selector);
+  const check = (ok, label) => { if (!ok) failures.push(frame.width + 'px ' + label); };
+  for (let tries = 0; !find('article') && tries < 300; tries++) await wait();
+  if (!find('article')) { output.textContent = 'Data did not load.'; return; }
+  for (const width of widths) {
+    frame.width = width;
+    await wait();
+    check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'overflow');
+    check(find('strong').textContent === '600 companies', 'count');
+    find('#next').click();
+    check(find('nav span').textContent === 'Page 2 of 30', 'next');
+    find('#prev').click();
+    find('article button').click();
+    check(find('dialog').open && find('dl').children.length === 12, 'record details');
+    find('dialog button').click();
+    find('.examples button').click();
+    check(find('strong').textContent === '5 companies', 'twins');
+    find('select').value = 'Telangana';
+    find('select').dispatchEvent(new Event('input', {bubbles:true}));
+    check(find('strong').textContent === '2 companies', 'state');
+    find('button[type=reset]').click();
+    check(find('strong').textContent === '600 companies', 'reset');
+  }
+  frame.width = 390;
+  frame.contentWindow.scrollTo(0,0);
+  output.textContent = failures.length ? failures.join(', ') : 'Passed all 35 checks across five widths.';
+  for (const width of widths) {
+    const button = document.createElement('button');
+    button.textContent = width + ' px';
+    button.onclick = () => { frame.width = width; };
+    document.querySelector('div').append(button);
+  }
+};
+frame.src = './index.html';
+</script>
+</html>

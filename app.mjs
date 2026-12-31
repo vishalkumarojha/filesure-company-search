@@ -1,19 +1,55 @@
-import { parseCSV, search, filter } from './search.mjs';
+import { parseCSV, search, filter } from './search.mjs?v=2';
 
-const form = document.querySelector('form');
+const form = document.querySelector('[role=search]');
 const input = form.querySelector('input');
 const [state, status] = form.querySelectorAll('select');
 const count = form.querySelector('strong');
 const list = document.querySelector('#results');
-const more = document.querySelector('#more');
+const pager = document.querySelector('nav');
+const prev = document.querySelector('#prev');
+const next = document.querySelector('#next');
+const dialog = document.querySelector('dialog');
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const template = document.querySelector('template');
 const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 const pageSize = 20;
-let records, matches, shown;
+let records, matches, page;
+
+function showDetails(title, entries) {
+  dialog.querySelector('h2').textContent = title;
+  const details = dialog.querySelector('dl');
+  details.replaceChildren();
+  for (const [label, value] of entries) {
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    details.append(term, description);
+  }
+  dialog.showModal();
+}
+
+document.querySelector('#help').onclick = () => showDetails('Search tips', [
+  ['Similar names', 'Try Manthan Logistics. Compare the CIN and incorporation date before choosing a record.'],
+  ['Former names', 'Try Everline Foods to find the current name and see what matched.'],
+  ['Spelling', 'Try Chandkia. A possible match means the spelling may differ. Check the CIN.'],
+  ['Full record', 'Select a company to see its paid-up capital and other details.']
+]);
 
 function createRow({ record, field, rank }) {
   const row = template.content.firstElementChild.cloneNode(true);
-  row.querySelector('h2').textContent = record.name;
+  row.querySelector('button').textContent = record.name;
+  row.onclick = () => {
+    if (window.getSelection().toString()) return;
+    showDetails(record.name, [
+      ['Company number (CIN)', record.company_number],
+      ['Former name', record.old_name || 'No former name listed'],
+      ['State', record.state],
+      ['Incorporated', dates.format(new Date(record.incorporated))],
+      ['Status', record.status],
+      ['Paid-up capital', money.format(record.paid_up_capital_inr)]
+    ]);
+  };
   row.querySelector('code').textContent = record.company_number;
   if (record.old_name) row.querySelector('small').textContent = 'Formerly ' + record.old_name;
   const reason = row.querySelector('b');
@@ -28,12 +64,21 @@ function createRow({ record, field, rank }) {
   return row;
 }
 
-function appendPage() {
-  const next = matches.slice(shown, shown + pageSize);
-  list.append(...next.map(createRow));
-  shown += next.length;
-  more.hidden = shown >= matches.length;
-  more.textContent = 'Show more (' + shown + ' of ' + matches.length + ')';
+function displayPage(index) {
+  page = index;
+  const start = index * pageSize;
+  const total = Math.ceil(matches.length / pageSize);
+  list.replaceChildren(...matches.slice(start, start + pageSize).map(createRow));
+  pager.hidden = total <= 1;
+  prev.disabled = index === 0;
+  next.disabled = index === total - 1;
+  pager.querySelector('span').textContent = 'Page ' + (index + 1) + ' of ' + total;
+}
+
+function turnPage(delta) {
+  displayPage(page + delta);
+  count.focus({ preventScroll: true });
+  count.scrollIntoView({ block: 'start' });
 }
 
 function message(title, detail, action, handler) {
@@ -47,7 +92,7 @@ function message(title, detail, action, handler) {
   button.onclick = handler;
   box.append(heading, hint, button);
   list.replaceChildren(box);
-  more.hidden = true;
+  pager.hidden = true;
 }
 
 function render() {
@@ -60,14 +105,15 @@ function render() {
       message('No matches with these filters', 'Keep your search and try all states and statuses.',
         'Clear filters', () => { state.value = status.value = ''; render(); input.focus(); });
     } else {
-      message('No company found', 'Try fewer words, a former name or the full company number.',
+      const hint = input.value.length > 100
+        ? 'Shorten your search to a company name or a single CIN.'
+        : 'Try fewer words, a former name or the full company number.';
+      message('No company found', hint,
         'Clear search', () => { input.value = ''; render(); input.focus(); });
     }
     return;
   }
-  list.replaceChildren();
-  shown = 0;
-  appendPage();
+  displayPage(0);
 }
 
 async function load() {
@@ -101,7 +147,8 @@ form.onreset = event => {
   render();
   input.focus();
 };
-more.onclick = appendPage;
+prev.onclick = () => turnPage(-1);
+next.onclick = () => turnPage(1);
 for (const button of form.querySelectorAll('.examples button')) {
   button.onclick = () => {
     form.reset();
