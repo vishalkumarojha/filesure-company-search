@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Company search · FileSure</title>
   <link rel="preload" href="./companies.csv" as="fetch" crossorigin>
-  <link rel="modulepreload" href="./search.mjs">
-  <link rel="modulepreload" href="./discovery.mjs?v=5">
-  <link rel="stylesheet" href="./styles.css?v=5">
-  <script type="module" src="./app.mjs?v=5"></script>
+  <link rel="modulepreload" href="./search.mjs?v=6">
+  <link rel="modulepreload" href="./discovery.mjs?v=6">
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <script type="module" src="./app.mjs?v=6"></script>
 </head>
 <body>
 <header>
@@ -65,6 +65,7 @@
     <button id="share">Copy link</button>
     <button id="export" disabled>Export results</button>
   </div>
+  <div id="ambiguity" role="status" hidden></div>
   <section aria-label="Results">
     <div class="grid labels"><span>Company &amp; CIN</span><span>State</span><span>Incorporated</span><span>Status</span><span>Compare</span></div>
     <div id="results" class="pending"></div>

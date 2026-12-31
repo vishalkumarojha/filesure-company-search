@@ -44,3 +44,9 @@ The local interaction suite passed on Chromium 158, Firefox 162 and WebKit 27.2.
 4. Search **Everline Foods**, inspect the highlighted alias, open the record and close it with Escape. Verify Recent and Clear history.
 5. Export a result set larger than 20. Compare file rows excluding the header with the total across pages. The header download still provides the entire source CSV.
 6. Test an unknown string, then remove only filters on a known company with a conflicting status. Distinguish these from a network failure by blocking the CSV locally and checking Retry.
+
+## Audit regression checks
+
+Run `node relevance.mjs` in addition to the original suites. Assertions cover source identity, sort order, duplicate suppression, all 132 repeated raw-name groups and field isolation. A two-error query and short fragments are diagnostic cases. They are reported separately from required single-edit retrieval.
+
+The browser suite delays CSV delivery, simulates a failed response and Retry, types over a shared link, verifies accessible names using the full CIN, and tests manual choices after temporary location inference. It checks five exact Manthan buttons plus one distinct India alternative. Each dialog must retain the record identity. Screen reader task completion still needs human evaluation.

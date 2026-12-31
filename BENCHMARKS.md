@@ -30,3 +30,30 @@ With the server running, use a locally installed Chrome and the following comman
 ```sh
 npx --yes lighthouse@13.9.1 http://127.0.0.1:8182/ --only-categories=performance,accessibility --chrome-flags="--headless"
 ```
+
+## Expanded retrieval audit
+
+Baseline commit 62fa9ad missed every reversed and omitted-India source row in a local reproduction. Run `node relevance.mjs` for the revised results. Each row is an intended CIN even when several companies can legitimately answer a query. Recall@20 measures the share of cases containing that CIN within the first 20. Mean reciprocal rank (MRR) averages 1 / position with zero for misses.
+
+| Transformation | Cases | First | In first 20 | MRR | Empty | Largest set |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Exact CIN | 600 | 600 | 600 | 1.0000 | 0 | 1 |
+| Registered name | 600 | 417 | 600 | 0.8330 | 0 | 6 |
+| Former name | 90 | 35 | 90 | 0.6463 | 0 | 6 |
+| First two words | 600 | 260 | 600 | 0.6610 | 0 | 7 |
+| Three-letter second-word prefix | 600 | 260 | 600 | 0.6610 | 0 | 10 |
+| Third letter removed from second word | 600 | 260 | 600 | 0.6610 | 0 | 7 |
+| Reverse first two words | 600 | 260 | 600 | 0.6610 | 0 | 7 |
+| Omit India | 191 | 52 | 191 | 0.5442 | 0 | 6 |
+| Omit (India) | 20 | 8 | 20 | 0.6433 | 0 | 5 |
+| Initial character replaced | 600 | 417 | 600 | 0.8330 | 0 | 5 |
+| Final character replaced | 600 | 417 | 600 | 0.8330 | 0 | 5 |
+| Initial and final characters replaced | 600 | 0 | 0 | 0 | 600 | 0 |
+
+In the omission suites a first result may itself be a labelled alternative. It never becomes an exact legal-name hit. The two-error test deliberately exceeds the one-edit budget. Suggested corrections are not counted. The original 4,720 changed midpoint tests retain their previous results.
+
+**Short-query stress test.** Define relevance narrowly as Agro being the second registered word. Of those 54 records, Agro, Gro and Agr retain 54 each, Aro retains three and Ago retains zero. Precision@10 is 1.0, 1.0, 1.0, 0.3 and 0 respectively, counting empty slots as misses. The label intentionally excludes historical matches and is not general relevance evidence. Keep short fuzzy matching conservative pending broader labels.
+
+**Latency.** A local 1,000-operation run of the expanded ranking measured 0.513 ms median and 2.821 ms p95. The new browser test times input, synchronous rendering and forced layout with ten warmups and 100 measured samples per engine. Local p95 values were 14.6 ms in Chromium, 13 ms in Firefox and 19 ms in WebKit. These exclude final paint. Budgets of 10 ms for search and 50 ms for the browser are engineering targets, not hiring criteria.
+
+**Repeat mobile lab checks after the audit fixes.** Three local Lighthouse runs scored 88, 78 and 90 for performance (median 88, below the proposed 90 budget), 100 for accessibility and zero layout shift in all three. Blocking times were 470, 1,010 and 400 ms. The earlier measurements above are historical. Shared CPU availability varied, so these results alone cannot isolate the effect of the ranking changes.

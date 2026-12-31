@@ -1,7 +1,12 @@
-import { parseCSV, search, filter } from './search.mjs';
+import { parseCSV, search, filter, duplicateGroups } from './search.mjs?v=6';
 
-import { parseRequest, suggest, compare, exportCSV, explain, highlightRange } from './discovery.mjs?v=5';
+import { parseRequest, suggest, compare, exportCSV, explain, highlightRange } from './discovery.mjs?v=6';
 
+import { createSearchState } from './state.mjs?v=6';
+
+const model = createSearchState();
+const ambiguity = document.querySelector('#ambiguity');
+const options = select => Array.from(select.options, option => option.value).filter(Boolean);
 const form = document.querySelector('[role=search]');
 const input = form.querySelector('input');
 const [state, status] = form.querySelectorAll('select');
@@ -131,10 +136,15 @@ document.querySelector('#help').onclick = () => showDetails('Search tips', [
 
 function createRow({ record, field, rank }) {
   const row = template.content.firstElementChild.cloneNode(true);
-  highlight(row.querySelector('button'), record.name);
+  const opener = row.querySelector('button');
+  highlight(opener, record.name);
+  opener.setAttribute('aria-label', record.name + ', CIN ' + record.company_number);
+  if (field === 1) row.classList.add('historical');
   highlight(row.querySelector('code'), record.company_number);
   if (record.old_name) highlight(row.querySelector('small'), record.old_name, 'Formerly ');
-  row.querySelector('b').textContent = explain({ field, rank });
+  const literal = [record.name, record.old_name, record.company_number][field];
+  row.querySelector('b').textContent = rank === 0 && literal.toLowerCase() === typedQuery.trim().toLowerCase()
+    ? ['Exact registered name', 'Exact former name', 'Exact CIN'][field] : explain({ field, rank });
   const box = row.querySelector('input');
   box.value = record.company_number;
   box.setAttribute('aria-label', 'Compare ' + record.name + ' ' + box.value);
@@ -160,7 +170,18 @@ function displayPage(index) {
   page = index;
   const start = index * pageSize;
   const total = Math.ceil(matches.length / pageSize);
-  list.replaceChildren(...matches.slice(start, start + pageSize).map(createRow));
+  const rows = matches.slice(start, start + pageSize);
+  const elements = rows.map(createRow);
+  const similar = rows.findIndex(hit => hit.rank === 5);
+  if (similar >= 0) {
+    const heading = document.createElement('h2');
+    heading.className = 'similar';
+    heading.textContent = 'Similar registered names';
+    const extra = matches.filter(hit => hit.rank === 5).length;
+    heading.textContent += " · " + extra + (extra === 1 ? " alternative" : " alternatives");
+    elements.splice(similar, 0, heading);
+  }
+  list.replaceChildren(...elements);
   syncSelection();
   pager.hidden = total <= 1;
   prev.disabled = index === 0;
@@ -191,22 +212,30 @@ function message(title, detail, action, handler) {
 function render(requestedPage = 0) {
   if (!records) return;
   const hits = search(records, typedQuery);
-  const correction = hits[0]?.rank < 3 ? '' : suggest(typedQuery, words);
+  const correction = hits[0]?.rank < 4 ? '' : suggest(typedQuery, words);
   hint.hidden = !correction || !search(records, correction).length;
   hint.querySelector('button').textContent = correction;
   matches = filter(hits, state.value, status.value);
+  const groups = typedQuery ? duplicateGroups(matches.filter(h => h.field === 0 && h.rank !== 5)) : [];
+  ambiguity.hidden = !groups.length;
+  ambiguity.textContent = groups.length === 1
+    ? groups[0][1] + ' companies share the registered name “' + groups[0][0] + '”. Compare their CINs and incorporation dates.'
+    : groups.length + ' registered names occur more than once. Compare CINs and incorporation dates.';
   download.disabled = !matches.length;
-  count.textContent = matches.length + (matches.length === 1 ? ' company' : ' companies');
+  const direct = matches.filter(hit => hit.rank !== 5).length;
+  count.textContent = matches.length && !direct ? 'No direct matches' :
+    direct + (direct === 1 ? ' company' : ' companies');
+  download.textContent = matches.length > direct ? 'Export all ' + matches.length : 'Export results';
   if (!matches.length) {
     if (hits.length) {
       message('No matches with these filters', hits.length + ' found without filters. Keep your search and try all states and statuses.',
-        'Clear filters',  () => { input.value = typedQuery; state.value = status.value = ''; render(); input.focus(); });
+        'Clear filters',  () => { input.value = typedQuery; model.reset(); readInput(); input.focus(); });
     } else {
       const hint = input.value.length > 100
         ? 'Shorten your search to a company name or a single CIN.'
         : 'Try fewer words, a former name or the full company number.';
       message('No company found', hint,
-        'Clear search', () => { input.value = typedQuery = ''; render(); input.focus(); });
+        'Clear search', () => { input.value = ''; readInput(); input.focus(); });
     }
     return;
   }
@@ -236,34 +265,37 @@ async function load() {
     message('Could not load company data', 'Check your connection and try again.', 'Retry', load);
     return;
   }
-  restore();
+  if (model.edited) readInput();
+  else restore();
 }
 
-// Keep explicit selections while the user types. Remove inferred selections
-// when the user deletes the natural-language part of the search.
-let inferred = {};
-function readInput() {
-  const values = select => Array.from(select.options, option => option.value).filter(Boolean);
-  const parsed = parseRequest(input.value, values(state), values(status));
-  for (const [key, select] of [['state', state], ['status', status]]) {
-    if (parsed[key] || inferred[key]) select.value = parsed[key] || '';
-  }
-  inferred = parsed;
-  typedQuery = parsed.query;
-  render();
+function readInput(requestedPage = 0) {
+  if (!records) return;
+  const effective = model.derive(input.value, options(state), options(status));
+  typedQuery = effective.query;
+  state.value = effective.state;
+  status.value = effective.status;
+  render(requestedPage);
 }
+
 form.oninput = event => {
-  if (event.target === input) return readInput();
-  input.value = typedQuery;
-  inferred = {};
-  render();
+  model.edit();
+  if (event.target !== input) {
+    const isState = event.target === state;
+    model.select(isState ? 'state' : 'status', event.target.value);
+    const parsed = parseRequest(input.value, options(state), options(status));
+    // Drop only the phrase the user overrode, keeping any independent phrase.
+    input.value = [isState && parsed.status, parsed.query, !isState && parsed.state && 'in ' + parsed.state]
+      .filter(Boolean).join(' ');
+  }
+  readInput();
 };
-form.onsubmit = event => { event.preventDefault(); readInput(); };
+form.onsubmit = event => { event.preventDefault(); model.edit(); readInput(); };
 form.onreset = event => {
   event.preventDefault();
-  input.value = typedQuery = state.value = status.value = '';
-  inferred = {};
-  render();
+  model.reset();
+  input.value = '';
+  readInput();
   input.focus();
 };
 prev.onclick = () => turnPage(-1);
@@ -272,7 +304,7 @@ for (const button of form.querySelectorAll('.examples button, #hint button')) {
   button.onclick = () => {
     if (!hint.contains(button)) form.reset();
     input.value = button.textContent;
-    inferred = {};
+    model.edit();
     readInput();
     input.focus();
   };
@@ -290,14 +322,10 @@ download.onclick = () => {
 function restore() {
   if (!records) return;
   const params = new URLSearchParams(location.hash.slice(1));
-  input.value = typedQuery = params.get('q') || '';
-  inferred = {};
-  state.value = params.get('state') || '';
-  status.value = params.get('status') || '';
-  if (state.selectedIndex < 0) state.value = '';
-  if (status.selectedIndex < 0) status.value = '';
+  input.value = params.get('q') || '';
+  model.restore(params, options(state), options(status));
   const number = Number(params.get('page'));
-  render(Number.isSafeInteger(number) && number > 0 ? number - 1 : 0);
+  readInput(Number.isSafeInteger(number) && number > 0 ? number - 1 : 0);
 }
 window.addEventListener('hashchange', restore);
 document.querySelector('#share').onclick = async event => {

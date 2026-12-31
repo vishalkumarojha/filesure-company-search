@@ -17,6 +17,7 @@ jobs:
         run: |
           node test.mjs
           node audit.mjs
+          node relevance.mjs
           node benchmark.mjs
       - name: Prepare test browsers
         run: |

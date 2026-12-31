@@ -60,3 +60,20 @@ assert.equal(exportCSV(data).split('\r\n').length, 601);
 assert.deepEqual(highlightRange('Everline Foods Pvt Ltd', 'foods private'), [9, 18]);
 assert.equal(suggest('Chandkia', new Map([['chandika','Chandika']])), 'Chandika');
 console.log('Passed file integrity, request parsing, comparison, export, highlighting and spelling hints.');
+
+import { createSearchState } from './state.mjs';
+const model = createSearchState();
+model.select('state', 'Telangana');
+model.select('status', 'Active');
+assert.equal(model.derive('Manthan in Rajasthan', states, statuses).state, 'Rajasthan');
+assert.equal(model.derive('Manthan', states, statuses).state, 'Telangana');
+assert.deepEqual(model.derive('Active in Telangana', states, statuses),
+  model.derive('Active companies in Telangana', states, statuses));
+assert.equal(model.derive('Strike Off Manthan', states, statuses).status, 'Strike Off');
+assert.equal(model.derive('Manthan', states, statuses).status, 'Active');
+model.reset();
+assert.equal(model.derive('Manthan', states, statuses).state, '');
+assert.equal(search(data, 'Logistics Manthan').length, 7);
+assert.equal(search(data, 'Kaveriya Trading Private Limited').find(hit =>
+  hit.record.company_number === 'U63583TN2003PTC100274').rank, 5);
+console.log('Passed explicit filters, temporary inferences and legal-name alternatives.');

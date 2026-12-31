@@ -29,6 +29,12 @@
 | Try Chandkia, Logistcis or Everline Foods Ptv Ltd | Possible matches show which field to check | Transposed letters in names, interior words and suffixes |
 | Paste 10,000 x characters | A hint to shorten the query and a clear button | Very long input stays within the control |
 
+## When the remembered name is incomplete
+
+Search **Logistics Manthan** to recover all seven candidates even when the word order changes. Try **Kaveriya Trading Private Limited** to see why exact matches can still be ambiguous. A separate **Similar registered names** group preserves the company with India in its name. The primary count excludes this group. Export includes both groups.
+
+[Expanded retrieval tests](./relevance.mjs) · [Independent audit follow-up](./BENCHMARKS.md#expanded-retrieval-audit) · [Search state](./state.mjs)
+
 ## Review criteria
 
 The point values come from the FileSure candidate brief. They sum to 100, so each point is one percentage point of the available score. They describe the evaluation rubric. No rubric weight participates in result ordering, and no score is claimed.
@@ -92,7 +98,7 @@ flowchart TD
 
 1. Empty or whitespace input returns the original order. Punctuation alone returns no records, avoiding an accidental match against every field.
 2. Lowercase, remove separators and expand whole-word Pvt and Ltd. Preserve the original strings for display. Check for an exact CIN first. Exact identifiers are exclusive because all 600 are unique.
-3. Compute the best match per record across current name, previous name and CIN. **0** is exact equality, **1** is a prefix, **2** is a substring and **3** is a possible typo. These are ordered categories. No probability or confidence percentage is implied. A row matching twice appears once.
+3. Compute the best match per record across current name, previous name and CIN. **0** is normalised equality, **1** is a prefix, **2** is a reordered set of complete words from one field, **3** is a substring, **4** is a possible typo and **5** is a separately labelled legal-name alternative. These are ordered categories. No probability or confidence percentage is implied. A row matching twice appears once.
 4. For ties, use current name, former name, then number, followed by alphabetical name and CIN for reproducibility. Full CIN equality already took precedence. A previous name that matches exactly can outrank a current-name prefix.
 5. Intersect state and status after retrieval. This preserves the distinction between no text matches and a filter eliminating the remaining matches. Changing the query or filters returns to page one.
 
@@ -163,6 +169,7 @@ The app and Node search tests need no install, build, key or paid service. The o
 ```sh
 node test.mjs
 node audit.mjs
+node relevance.mjs
 node benchmark.mjs
 python3 -m http.server 8182 --bind 127.0.0.1
 ```

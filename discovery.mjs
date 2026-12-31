@@ -1,4 +1,4 @@
-import { normalise } from './search.mjs';
+import { normalise } from './search.mjs?v=6';
 
 export const fields = ['company_number', 'name', 'old_name', 'state', 'incorporated', 'status', 'paid_up_capital_inr'];
 
@@ -7,8 +7,8 @@ export function parseRequest(text, states, statuses) {
   const status = statuses.find(s => query.toLowerCase() === s.toLowerCase() ||
     query.toLowerCase().startsWith(s.toLowerCase() + ' '));
   if (status) query = query.slice(status.length).trim();
-  const state = states.find(s => query.toLowerCase().endsWith(' in ' + s.toLowerCase()));
-  if (state) query = query.slice(0, -state.length - 4).trim();
+  const state = states.find(s => (' ' + query.toLowerCase()).endsWith(' in ' + s.toLowerCase()));
+  if (state) query = query.slice(0, Math.max(0, query.length - state.length - 4)).trim();
   if (state || status) query = query.replace(/\bcompanies$/i, '').trim();
   return { query, state, status };
 }
@@ -56,8 +56,11 @@ export function exportCSV(records) {
 export function explain({ rank, field }) {
   if (rank === undefined) return '';
   const label = ['registered name', 'former name', 'CIN'][field];
-  return ['Exact ' + label, 'Starts with your search · ' + label,
-    'Contains your search · ' + label, 'Possible match · Check the ' + label][rank];
+  if (rank === 5) return 'Similar name · Registered with “India”';
+  if (rank === 0 && field === 2) return 'Exact CIN';
+  return ['Same normalised ' + label, 'Starts with your search · ' + label,
+    'Words in a different order · ' + label, 'Contains your search · ' + label,
+    'Possible match · Check the ' + label][rank];
 }
 
 // Map normalised positions back to the original words, including Pvt and Ltd.

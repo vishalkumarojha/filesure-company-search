@@ -19,3 +19,7 @@ The applicant selected a public repository and free infrastructure, requested re
 | The first expanded layout scored 72 for mobile performance in a local lab run. | Inspect the layout-shift report and loading state, then rerun three times. | Reserve results space, preload local dependencies and shorten the loading label. See [measurements](./BENCHMARKS.md). |
 
 The app uses deterministic search. No user query is sent to an AI model. Using AI during development does not require adding an inference service to a registry lookup.
+
+## Responding to the independent review
+
+The applicant supplied an external audit and asked for corrections. Its reversed-word and missing-India tests challenged the original midpoint benchmark. Both failures reproduced. A separate key for alternatives preserved exact-match precedence. We also identified 20 parenthesised India cases in addition to the original 191. The expanded browser suite caught an initial six-result count for five direct matches and one alternative. The revised interface separates the two counts. See [audit results](./BENCHMARKS.md#expanded-retrieval-audit).

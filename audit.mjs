@@ -54,7 +54,7 @@ for (const field of ['name', 'old_name', 'company_number']) {
 
 for (const length of [1, 2, 3, 4, 5]) {
   const counts = rows.map(row => search(rows, row.keys[0].slice(0, length))
-    .filter(hit => hit.rank < 3).length).sort((a, b) => a - b);
+    .filter(hit => [0, 1, 3].includes(hit.rank)).length).sort((a, b) => a - b);
   const mid = counts.length / 2;
   console.log('Literal prefix sample', length, 'median hits', (counts[mid - 1] + counts[mid]) / 2);
 }

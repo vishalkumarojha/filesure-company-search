@@ -11,12 +11,34 @@ export function parseCSV(text) {
     if (values.length !== fields.length || !id || !name || ids.has(id))
       throw Error('Invalid or duplicate record');
     ids.add(id);
+    const tokens = [splitName(name), splitName(old)];
     return {
+      tokens,
+      withoutIndia: tokens[0].includes('india') ? tokens[0].filter(t => t !== 'india').join('') : '',
       ...Object.fromEntries(fields.map((field, i) => [field, values[i]])),
       keys: [normalise(name), normalise(old), normalise(id)],
       alternatives: [nameVariants(name), nameVariants(old), []]
     };
   });
+}
+
+function splitName(value) {
+  return (value.toLowerCase().match(/[a-z0-9]+/g) || []).map(normalise);
+}
+
+// Keep multiplicity and field boundaries. Only a genuine change in order
+// qualifies here. A missing legal-name token is handled separately.
+function reordered(words, query) {
+  if (query.length < 2 || query.length > words.length) return false;
+  let used = 0, previous = -1, moved = false;
+  for (const token of query) {
+    const index = words.findIndex((word, i) => word === token && !(used & (1 << i)));
+    if (index < 0) return false;
+    used |= 1 << index;
+    if (index < previous) moved = true;
+    previous = index;
+  }
+  return moved;
 }
 
 export function normalise(value) {
@@ -56,16 +78,17 @@ function oneEdit(a, b) {
   return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
 }
 
-function score(key, query) {
+function score(key, query, words, tokens) {
   if (!key) return Infinity;
   if (key === query) return 0;
   if (key.startsWith(query)) return 1;
-  if (key.includes(query)) return 2;
+  if (words && reordered(words, tokens)) return 2;
+  if (key.includes(query)) return 3;
   // Four-letter typos require a whole word. "Agro" is one edit away
   // from the prefix "Aaro" of Aarohan, which is a different company family.
   if (query.length < 5 || query.length > key.length + 1) return Infinity;
   for (const size of [query.length, query.length + 1, query.length - 1]) {
-    if (oneEdit(query, key.slice(0, size))) return 3;
+    if (oneEdit(query, key.slice(0, size))) return 4;
   }
   return Infinity;
 }
@@ -76,13 +99,15 @@ export function search(records, input) {
   if (!query || query.length > 100) return [];
   const exact = records.find(r => r.keys[2] === query);
   if (exact) return [{ record: exact, field: 2, rank: 0 }];
+  const tokens = splitName(input);
   const hits = [];
   for (const record of records) {
     const scores = record.keys.map((key, field) => {
-      const primary = score(key, query);
+      const primary = score(key, query, record.tokens[field], tokens);
       if (primary !== Infinity || query.length < 4) return primary;
-      return record.alternatives[field].some(alias => oneEdit(query, alias)) ? 3 : Infinity;
+      return record.alternatives[field].some(alias => oneEdit(query, alias)) ? 4 : Infinity;
     });
+    if (record.withoutIndia === query && scores[0] !== 0) scores[0] = 5;
     const rank = Math.min(...scores);
     if (Number.isFinite(rank)) hits.push({ record, rank, field: scores.indexOf(rank) });
   }
@@ -92,4 +117,11 @@ export function search(records, input) {
 
 export function filter(hits, state, status) {
   return hits.filter(({record: r}) => (!state || r.state === state) && (!status || r.status === status));
+}
+
+// Only identical original names constitute a duplicate group.
+export function duplicateGroups(hits) {
+  const groups = new Map();
+  for (const {record} of hits) groups.set(record.name, (groups.get(record.name) || 0) + 1);
+  return [...groups].filter(([, count]) => count > 1);
 }
