@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Company search · FileSure</title>
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script type="module" src="./app.mjs?v=4"></script>
+  <link rel="preload" href="./companies.csv" as="fetch" crossorigin>
+  <link rel="modulepreload" href="./search.mjs">
+  <link rel="modulepreload" href="./discovery.mjs?v=5">
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <script type="module" src="./app.mjs?v=5"></script>
 </head>
 <body>
 <header>
@@ -15,7 +18,7 @@
       <path d="M3 13h30M10 20h16m-16 5h10" stroke="currentColor" stroke-width="2.5"/>
     </svg>FileSure</div>
     <span class="sub">Company directory</span>
-    <button id="help">Search tips</button>
+    <button id="recent" hidden>Recent</button><button id="help">Search tips</button>
     <a href="./companies.csv" download>Download CSV <span aria-hidden="true">↓</span></a>
   </div>
 </header>
@@ -48,7 +51,8 @@
       <input type="search" aria-label="Company name or CIN" placeholder="Enter a name or CIN" autocomplete="off">
       <button>Search <span aria-hidden="true">→</span></button>
     </div>
-    <div class="examples">Try <button type="button">Manthan Logistics</button><button type="button">Everline Foods</button><button type="button">Chandkia</button></div>
+    <div class="examples">Try <button type="button">Manthan Logistics</button><button type="button">Everline Foods</button><button type="button">Chandkia</button><button type="button">Active logistics companies in Telangana</button></div>
+    <div id="hint" hidden>Did you mean <button type="button"></button>?</div>
     <div class="filters">
       <strong aria-live="polite" tabindex="-1">Loading…</strong>
       <select aria-label="State"><option value="">All states</option></select>
@@ -56,9 +60,14 @@
       <button type="reset">Reset</button>
     </div>
   </form>
+  <div class="actions">
+    <span id="guidance">Select two records to compare</span>
+    <button id="share">Copy link</button>
+    <button id="export" disabled>Export results</button>
+  </div>
   <section aria-label="Results">
-    <div class="grid labels"><span>Company &amp; CIN</span><span>State</span><span>Incorporated</span><span>Status</span></div>
-    <div id="results"></div>
+    <div class="grid labels"><span>Company &amp; CIN</span><span>State</span><span>Incorporated</span><span>Status</span><span>Compare</span></div>
+    <div id="results" class="pending"></div>
   </section>
   <nav aria-label="Result pages" hidden>
     <button id="prev">← Previous</button><span></span><button id="next">Next →</button>
@@ -69,9 +78,13 @@
 <template>
   <article class="grid">
     <div><h2><button></button></h2><code></code><small></small><b></b></div>
-    <span></span><time></time><em></em><i aria-hidden="true">↗</i>
+    <span></span><time></time><em></em>
+    <input type="checkbox" aria-label="Compare">
   </article>
 </template>
+<div id="tray" hidden>
+  <span aria-live="polite"></span><button id="clear">Clear</button><button id="compare" disabled>Compare</button>
+</div>
 <dialog aria-labelledby="detail">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2 id="detail"></h2><dl></dl>
