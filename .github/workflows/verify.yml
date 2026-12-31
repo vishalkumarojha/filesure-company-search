@@ -1,0 +1,29 @@
+name: Directory checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Check CSV, ranking, comparison and filters
+        run: |
+          node test.mjs
+          node audit.mjs
+          node benchmark.mjs
+      - name: Prepare test browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Run layout and interaction tests
+        run: |
+          python3 -m http.server 8182 --bind 127.0.0.1 >/tmp/directory.log 2>&1 &
+          trap 'kill $!' EXIT
+          node browser-test.mjs
