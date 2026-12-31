@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company search · FileSure</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <b><svg viewBox="0 0 36 36" width="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#214fdf"/><path fill="white" d="M9 8h20l-4 5H9zm0 8h15l-4 5H9zm0 8h7l-7 6z"/></svg>FileSure</b>
+    <span>Company directory</span>
+    <small>Demo data</small>
+  </div></header>
+  <main class="wrap">
+    <h1>Company search</h1>
+    <p>Search by registered name, former name or company number (CIN).</p>
+    <form role="search">
+      <div class="query">
+        <svg width="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" aria-label="Company name or CIN" placeholder="Enter a name or CIN" autocomplete="off">
+        <button>Search</button>
+      </div>
+      <div class="examples">Try <button type="button">Manthan Logistics</button><button type="button">Everline Foods</button><button type="button">Chandkia</button></div>
+      <div class="filters">
+        <strong aria-live="polite">Loading companies…</strong>
+        <select aria-label="State"><option value="">All states</option></select>
+        <select aria-label="Status"><option value="">All statuses</option></select>
+        <button type="reset">Reset</button>
+      </div>
+    </form>
+    <section aria-label="Results">
+      <div class="grid labels"><span>Company &amp; CIN</span><span>State</span><span>Incorporated</span><span>Status</span></div>
+      <div id="results"></div>
+    </section>
+    <button id="more" hidden>Show more</button>
+    <footer>FileSure design exercise · Fictional companies for demonstration only</footer>
+    <noscript>Enable JavaScript to search the company list.</noscript>
+  </main>
+  <template>
+    <article class="grid">
+      <div><h2></h2><code></code><small></small><b></b></div>
+      <span></span><time></time><em></em>
+    </article>
+  </template>
+</body>
+</html>
