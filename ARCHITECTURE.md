@@ -53,3 +53,28 @@ GitHub Pages publishes the repository root. The [verification workflow](./.githu
 A pending edit wins over the initial fragment when data loads, including after Retry. Without an edit, the fragment supplies the starting query, filters and page.
 
 The parser keeps complete word arrays for each name independently. Reordering must use each word at most once per occurrence and must change the order. Tokens never cross the registered/former boundary. The additional legal key drops only a standalone India token from the registered name, including a parenthesised token. It is used only for equality with the remaining full key. The primary key is unchanged. Distinct CINs never merge. Duplicate messages group the displayed direct registered hits by original spelling, with separate counts for different raw names that normalise alike.
+
+## Combined search transitions
+
+```mermaid
+flowchart TD
+  Loading["CSV load or retry"] --> Edited{"Input edited?"}
+  Edited -->|Yes| Text["Latest text"]
+  Edited -->|No| Restore["Restore shared search"]
+  Restore --> Text
+  Restore --> Manual["Manual selections"]
+  Suggest["Accept spelling hint"] --> Replace["Replace only company words"]
+  Replace --> Text
+  Text --> Parsed["Extract temporary overrides"]
+  Parsed --> Effective["Apply overrides where present"]
+  Manual --> Effective
+  Effective --> Match["Rank each field independently"]
+  Match --> Direct["Direct results"]
+  Match --> Similar["Qualified India alternatives"]
+  Direct --> View["Page and export"]
+  Similar --> View
+```
+
+Removing an inferred phrase reveals the saved manual value. Accepting a suggestion keeps both inferred phrases in the input. Opening a record from Recent reuses the dialog and moves keyboard focus to Close.
+
+Reordered fragments can match a subset within one field. When a query contains the complete legal ending Limited, a direct reordered match must also consume all tokens. A separate comparison removes only the registered India token and tests the remaining complete words in either order. A Set of used positions prevents reuse without a 32-bit mask.

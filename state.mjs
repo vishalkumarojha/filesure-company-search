@@ -1,4 +1,4 @@
-import { parseRequest } from './discovery.mjs?v=6';
+import { parseRequest } from './discovery.mjs?v=7';
 
 // Manual filters survive temporary phrases. New input wins over an older URL.
 export function createSearchState() {
@@ -13,6 +13,11 @@ export function createSearchState() {
       manual.state = states.includes(params.get('state')) ? params.get('state') : '';
       manual.status = statuses.includes(params.get('status')) ? params.get('status') : '';
       edited = false;
+    },
+    correct(text, replacement, states, statuses) {
+      const { state, status } = parseRequest(text, states, statuses);
+      edited = true;
+      return [status, replacement, state && 'in ' + state].filter(Boolean).join(' ');
     },
     derive(text, states, statuses) {
       const parsed = parseRequest(text, states, statuses);

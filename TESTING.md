@@ -50,3 +50,7 @@ The local interaction suite passed on Chromium 158, Firefox 162 and WebKit 27.2.
 Run `node relevance.mjs` in addition to the original suites. Assertions cover source identity, sort order, duplicate suppression, all 132 repeated raw-name groups and field isolation. A two-error query and short fragments are diagnostic cases. They are reported separately from required single-edit retrieval.
 
 The browser suite delays CSV delivery, simulates a failed response and Retry, types over a shared link, verifies accessible names using the full CIN, and tests manual choices after temporary location inference. It checks five exact Manthan buttons plus one distinct India alternative. Each dialog must retain the record identity. Screen reader task completion still needs human evaluation.
+
+## Combined conditions
+
+Run `node relevance.mjs` to check the leading full token set, retained target, India qualification, literal spelling precedence, terminal P Ltd, four CIN representations and absence of cross-field leakage. The malformed-CIN sweep checks the same explanation function the interface uses. The browser suite checks the rendered example, correction with inferred and manual filters, restoration after phrase deletion, and focus inside the reused Recent dialog. These cases complement the midpoint benchmark. They do not exhaust every possible combination of edits.

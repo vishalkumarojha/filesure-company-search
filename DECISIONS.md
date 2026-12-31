@@ -14,3 +14,12 @@
 | Status and location grammar | Runtime LLM | No cost or unpredictable inference. Only the documented word order is recognised. | Evidence supports additional grammar. |
 
 The search cutoffs are engineering choices. FileSure's evaluation weights never affect retrieval.
+
+## Decisions after the second audit
+
+- **Legal identity.** Preserve partial discovery for Logistics Manthan. For a reordered name containing Limited, require equal token counts and multiplicity. Check an omitted India separately. Otherwise a business with an additional legal word could rank ahead of an equivalent name.
+- **Ties.** Within the same field and rank, literal name equality precedes punctuation-normalised equality. Current and former names stay distinct.
+- **P Ltd.** Expand only a terminal P Ltd pair, allowing periods. A lone P remains unchanged. Expanded matches are labelled as normalised.
+- **Identifier labels.** After trimming outer whitespace, only an identical stored CIN is labelled exact. Case conversion, internal spaces or hyphens, and unexpected characters have separate explanations. Recovery does not validate the input or certify an official company.
+- **Correction scope.** A spelling hint changes company words only. Rebuild the input with the existing status and location so manual choices remain available when the user deletes the phrase.
+- **Export.** Keep the original seven-column schema. CSV exports contain both groups without match explanations. Use the shared search link when reviewers need the qualification context.

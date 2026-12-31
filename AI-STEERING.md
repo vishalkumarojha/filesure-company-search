@@ -23,3 +23,7 @@ The app uses deterministic search. No user query is sent to an AI model. Using A
 ## Responding to the independent review
 
 The applicant supplied an external audit and asked for corrections. Its reversed-word and missing-India tests challenged the original midpoint benchmark. Both failures reproduced. A separate key for alternatives preserved exact-match precedence. We also identified 20 parenthesised India cases in addition to the original 191. The expanded browser suite caught an initial six-result count for five direct matches and one alternative. The revised interface separates the two counts. See [audit results](./BENCHMARKS.md#expanded-retrieval-audit).
+
+## Second independent review
+
+The applicant supplied a second audit showing that a successful retrieval could still mislead a user. Reordering the first two words after omitting India returned all 211 intended companies, yet none were classified as alternatives. The new checks assert label and position separately from retrieval. The spelling correction now preserves inferred constraints, and identifier explanations distinguish recovery from literal equality. The review also prompted a focus check inside Recent. The team retained the single-edit limit and existing static architecture.

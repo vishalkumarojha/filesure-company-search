@@ -2,7 +2,7 @@
 
 ## Query processing
 
-Run `node benchmark.mjs` using Node 24. A local Linux x64 run on Node 24.24.0 measured a **0.614 ms median and 3.110 ms p95**. The proposed p95 budget was 100 ms for search computation. This is a local CPU measurement and does not measure typing-to-paint latency.
+Run `node benchmark.mjs` using Node 24. A local Linux x64 run on Node 24.24.0 measured a **0.614 ms median and 3.110 ms p95**. The superseded initial p95 budget was 100 ms for search computation. This is a local CPU measurement and does not measure typing-to-paint latency.
 
 The benchmark loads and indexes once. It cycles through ten queries covering empty, broad, prefix, transposition, internal word, former name, combined filters, exact CIN, altered CIN and no match. It warms up with 100 calls, then times 1,000 calls, or 100 per query. Sorted observations 500 and 950 are the nearest-rank median and p95. Parsing, ranking and filtering are included. Network access, spelling hints, DOM creation and rendering are excluded. Hardware, load and query mix affect these results.
 
@@ -38,8 +38,8 @@ Baseline commit 62fa9ad missed every reversed and omitted-India source row in a 
 | Transformation | Cases | First | In first 20 | MRR | Empty | Largest set |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Exact CIN | 600 | 600 | 600 | 1.0000 | 0 | 1 |
-| Registered name | 600 | 417 | 600 | 0.8330 | 0 | 6 |
-| Former name | 90 | 35 | 90 | 0.6463 | 0 | 6 |
+| Registered name | 600 | 424 | 600 | 0.8391 | 0 | 6 |
+| Former name | 90 | 36 | 90 | 0.6556 | 0 | 6 |
 | First two words | 600 | 260 | 600 | 0.6610 | 0 | 7 |
 | Three-letter second-word prefix | 600 | 260 | 600 | 0.6610 | 0 | 10 |
 | Third letter removed from second word | 600 | 260 | 600 | 0.6610 | 0 | 7 |
@@ -57,3 +57,28 @@ In the omission suites a first result may itself be a labelled alternative. It n
 **Latency.** A local 1,000-operation run of the expanded ranking measured 0.513 ms median and 2.821 ms p95. The new browser test times input, synchronous rendering and forced layout with ten warmups and 100 measured samples per engine. Local p95 values were 14.6 ms in Chromium, 13 ms in Firefox and 19 ms in WebKit. These exclude final paint. Budgets of 10 ms for search and 50 ms for the browser are engineering targets, not hiring criteria.
 
 **Repeat mobile lab checks after the audit fixes.** Three local Lighthouse runs scored 88, 78 and 90 for performance (median 88, below the proposed 90 budget), 100 for accessibility and zero layout shift in all three. Blocking times were 470, 1,010 and 400 ms. The earlier measurements above are historical. Shared CPU availability varied, so these results alone cannot isolate the effect of the ranking changes.
+
+## Combined regression results
+
+Current local release measurements below supersede the earlier performance budgets. Retain the earlier runs as historical evidence of variability. Browser times include the synchronous handler and forced layout, excluding final paint.
+
+| Metric | Current budget | Latest local measurement |
+| --- | ---: | ---: |
+| Node search p95 | ≤10 ms | 4.090 ms, median 1.016 ms |
+| Browser p95 | ≤50 ms | Chromium 17.7 ms, Firefox 18 ms, WebKit 15 ms |
+| Mobile Lighthouse performance median | ≥90 | 90 from 90, 99, 82 |
+| Layout shift | ≤0.1 | 0 in each run |
+
+All three mobile runs scored 100 on automated accessibility. Blocking times were 420, 130 and 760 ms. A separate Node run concurrent with other tests recorded 7.110 ms p95. These observations are local lab data, not service guarantees.
+
+| Check | Outcome |
+| --- | --- |
+| Reversed full names | 600/600 source rows within 20. The first row had an equivalent complete registered token set in all 600 cases. |
+| Reverse and omit India | 211/211 source rows retained as alternatives, zero promoted to direct matches |
+| Literal registered name | First row preserves the original spelling in 600/600 cases. Multiple CINs can still tie. |
+| Terminal P Ltd | 506/506 intended rows retained within 20 |
+| Unexpected !? inserted after character nine | 600/600 retrieved, zero exact labels |
+| Cross-field synthetic names | Zero source-row leaks in 758 attempts |
+| Active Logistcis in Telangana | Four results before and after accepting the correction |
+
+The same controlled midpoint experiment still returns 3,891 intended rows first out of 4,720. The distinct full-name top-one numbers above changed because the tie-break now favours literal punctuation.

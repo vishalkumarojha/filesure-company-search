@@ -30,11 +30,15 @@ function splitName(value) {
 // qualifies here. A missing legal-name token is handled separately.
 function reordered(words, query) {
   if (query.length < 2 || query.length > words.length) return false;
-  let used = 0, previous = -1, moved = false;
+  // A legal suffix makes the request specific. Never promote an extra
+  // legal token to an equivalent full name just because the order changed.
+  if (query.includes('limited') && query.length !== words.length) return false;
+  const used = new Set();
+  let previous = -1, moved = false;
   for (const token of query) {
-    const index = words.findIndex((word, i) => word === token && !(used & (1 << i)));
+    const index = words.findIndex((word, i) => word === token && !used.has(i));
     if (index < 0) return false;
-    used |= 1 << index;
+    used.add(index);
     if (index < previous) moved = true;
     previous = index;
   }
@@ -93,13 +97,25 @@ function score(key, query, words, tokens) {
   return Infinity;
 }
 
+function cinQualification(input, id) {
+  if (input === id) return 'Exact CIN';
+  if (input.toUpperCase() === id) return 'CIN matched after case conversion';
+  if (/^[a-z0-9]+(?:[ -]+[a-z0-9]+)*$/i.test(input))
+    return 'CIN matched after removing spaces or hyphens';
+  return 'Unexpected characters removed · Verify the CIN';
+}
+
 export function search(records, input) {
   if (!input.trim()) return records.map(record => ({ record }));
-  const query = normalise(input);
+  const literal = input.trim().toLowerCase();
+  // Expand only a terminal P Ltd pair. A free-standing P is not a suffix.
+  const expanded = literal.replace(/\bp\.?\s+ltd\.?$/, 'private limited');
+  const query = normalise(expanded);
   if (!query || query.length > 100) return [];
   const exact = records.find(r => r.keys[2] === query);
-  if (exact) return [{ record: exact, field: 2, rank: 0 }];
-  const tokens = splitName(input);
+  if (exact) return [{ record: exact, field: 2, rank: 0,
+    qualification: cinQualification(input.trim(), exact.company_number) }];
+  const tokens = splitName(expanded);
   const hits = [];
   for (const record of records) {
     const scores = record.keys.map((key, field) => {
@@ -107,11 +123,21 @@ export function search(records, input) {
       if (primary !== Infinity || query.length < 4) return primary;
       return record.alternatives[field].some(alias => oneEdit(query, alias)) ? 4 : Infinity;
     });
-    if (record.withoutIndia === query && scores[0] !== 0) scores[0] = 5;
+    const words = record.tokens[0];
+    if (record.withoutIndia && (record.withoutIndia === query ||
+        (words.length === tokens.length + 1 && reordered(words.filter(w => w !== 'india'), tokens)))) {
+      scores[0] = 5;
+    }
     const rank = Math.min(...scores);
-    if (Number.isFinite(rank)) hits.push({ record, rank, field: scores.indexOf(rank) });
+    if (!Number.isFinite(rank)) continue;
+    const field = scores.indexOf(rank);
+    const raw = [record.name, record.old_name, record.company_number][field];
+    const literalMatch = rank === 0 && raw.toLowerCase() === literal;
+    const partial = rank === 2 && record.tokens[field].length !== tokens.length;
+    hits.push({ record, rank, field, literalMatch, partial });
   }
-  return hits.sort((a, b) => a.rank - b.rank || a.field - b.field ||
+  return hits.sort((a, b) => a.rank - b.rank || a.partial - b.partial || a.field - b.field ||
+    b.literalMatch - a.literalMatch ||
     a.record.name.localeCompare(b.record.name) || a.record.company_number.localeCompare(b.record.company_number));
 }
 

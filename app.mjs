@@ -1,8 +1,8 @@
-import { parseCSV, search, filter, duplicateGroups } from './search.mjs?v=6';
+import { parseCSV, search, filter, duplicateGroups } from './search.mjs?v=7';
 
-import { parseRequest, suggest, compare, exportCSV, explain, highlightRange } from './discovery.mjs?v=6';
+import { parseRequest, suggest, compare, exportCSV, explain, highlightRange } from './discovery.mjs?v=7';
 
-import { createSearchState } from './state.mjs?v=6';
+import { createSearchState } from './state.mjs?v=7';
 
 const model = createSearchState();
 const ambiguity = document.querySelector('#ambiguity');
@@ -122,6 +122,10 @@ function showDetails(title, entries) {
     details.append(term, description);
   }
   if (!dialog.open) dialog.showModal();
+  else {
+    dialog.scrollTop = 0;
+    dialog.querySelector('button[aria-label="Close"]').focus();
+  }
 }
 
 document.querySelector('#help').onclick = () => showDetails('Search tips', [
@@ -134,7 +138,8 @@ document.querySelector('#help').onclick = () => showDetails('Search tips', [
   ['Full record', 'Select a company to see its paid-up capital and other details.']
 ]);
 
-function createRow({ record, field, rank }) {
+function createRow(hit) {
+  const {record, field} = hit;
   const row = template.content.firstElementChild.cloneNode(true);
   const opener = row.querySelector('button');
   highlight(opener, record.name);
@@ -142,9 +147,7 @@ function createRow({ record, field, rank }) {
   if (field === 1) row.classList.add('historical');
   highlight(row.querySelector('code'), record.company_number);
   if (record.old_name) highlight(row.querySelector('small'), record.old_name, 'Formerly ');
-  const literal = [record.name, record.old_name, record.company_number][field];
-  row.querySelector('b').textContent = rank === 0 && literal.toLowerCase() === typedQuery.trim().toLowerCase()
-    ? ['Exact registered name', 'Exact former name', 'Exact CIN'][field] : explain({ field, rank });
+  row.querySelector('b').textContent = explain(hit);
   const box = row.querySelector('input');
   box.value = record.company_number;
   box.setAttribute('aria-label', 'Compare ' + record.name + ' ' + box.value);
@@ -302,8 +305,12 @@ prev.onclick = () => turnPage(-1);
 next.onclick = () => turnPage(1);
 for (const button of form.querySelectorAll('.examples button, #hint button')) {
   button.onclick = () => {
-    if (!hint.contains(button)) form.reset();
-    input.value = button.textContent;
+    if (hint.contains(button)) {
+      input.value = model.correct(input.value, button.textContent, options(state), options(status));
+    } else {
+      form.reset();
+      input.value = button.textContent;
+    }
     model.edit();
     readInput();
     input.focus();

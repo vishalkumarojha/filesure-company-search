@@ -1,4 +1,4 @@
-import { normalise } from './search.mjs?v=6';
+import { normalise } from './search.mjs?v=7';
 
 export const fields = ['company_number', 'name', 'old_name', 'state', 'incorporated', 'status', 'paid_up_capital_inr'];
 
@@ -53,11 +53,13 @@ export function exportCSV(records) {
   return [fields.join(','), ...records.map(row => fields.map(k => quote(row[k])).join(','))].join('\r\n');
 }
 
-export function explain({ rank, field }) {
+export function explain({ rank, field, literalMatch, partial, qualification }) {
   if (rank === undefined) return '';
   const label = ['registered name', 'former name', 'CIN'][field];
   if (rank === 5) return 'Similar name · Registered with “India”';
-  if (rank === 0 && field === 2) return 'Exact CIN';
+  if (qualification) return qualification;
+  if (literalMatch) return 'Exact ' + label;
+  if (partial) return 'Some words in a different order · ' + label;
   return ['Same normalised ' + label, 'Starts with your search · ' + label,
     'Words in a different order · ' + label, 'Contains your search · ' + label,
     'Possible match · Check the ' + label][rank];

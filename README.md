@@ -35,6 +35,8 @@ Search **Logistics Manthan** to recover all seven candidates even when the word 
 
 [Expanded retrieval tests](./relevance.mjs) · [Independent audit follow-up](./BENCHMARKS.md#expanded-retrieval-audit) · [Search state](./state.mjs)
 
+Try **Logistics Manthan Private Limited**. Five direct records appear before the separately marked India alternative. For **Active Logistcis in Telangana**, accept the spelling suggestion and verify that four results remain. See [combined regression results](./BENCHMARKS.md#combined-regression-results).
+
 ## Review criteria
 
 The point values come from the FileSure candidate brief. They sum to 100, so each point is one percentage point of the available score. They describe the evaluation rubric. No rubric weight participates in result ordering, and no score is claimed.
@@ -97,9 +99,9 @@ flowchart TD
 ### How the ranking works
 
 1. Empty or whitespace input returns the original order. Punctuation alone returns no records, avoiding an accidental match against every field.
-2. Lowercase, remove separators and expand whole-word Pvt and Ltd. Preserve the original strings for display. Check for an exact CIN first. Exact identifiers are exclusive because all 600 are unique.
+2. Lowercase, remove separators and expand whole-word Pvt and Ltd, and recognise a terminal P Ltd pair. Preserve the original strings for display. Check for a unique CIN first. Case, formatting and unexpected-character recovery are explicitly labelled. Exact identifiers are exclusive because all 600 are unique.
 3. Compute the best match per record across current name, previous name and CIN. **0** is normalised equality, **1** is a prefix, **2** is a reordered set of complete words from one field, **3** is a substring, **4** is a possible typo and **5** is a separately labelled legal-name alternative. These are ordered categories. No probability or confidence percentage is implied. A row matching twice appears once.
-4. For ties, use current name, former name, then number, followed by alphabetical name and CIN for reproducibility. Full CIN equality already took precedence. A previous name that matches exactly can outrank a current-name prefix.
+4. Prefer complete reordered names over partial reordered fragments. Within each category, use current name, former name, then number. Prefer literal equality within each field before alphabetical name and CIN. Full CIN equality already took precedence. A previous name that matches exactly can outrank a current-name prefix.
 5. Intersect state and status after retrieval. This preserves the distinction between no text matches and a filter eliminating the remaining matches. Changing the query or filters returns to page one.
 
 ### Numerical choices and trade-offs
