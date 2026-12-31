@@ -4,6 +4,18 @@
 
 **Can you identify a company from an old invoice?** Enter **Everline Foods**. The directory shows **Quillon Agro India Private Limited**, its former name, and the reason it matched. Open the record to verify the CIN and see its paid-up capital. All records in this exercise are fictional.
 
+## Compare two companies
+
+[Open the two Telangana matches](https://vishalkumarojha.github.io/filesure-company-search/#q=Manthan+Logistics&state=Telangana&status=Active&page=1) or type **Active Manthan Logistics in Telangana**. Tick both records, then choose **Compare**. The companies share a name, state and status. The comparison highlights their different identifiers, former names, incorporation dates and paid-up capital.
+
+- **Copy link** restores the current query, filters and page. **Export results** downloads every match. **Download CSV** gets the original file.
+- **Recent** keeps the last five opened records on this device. Clear history removes them.
+- Press **/** to focus search, **↓** or **↑** to navigate results, **Enter** to open a record and **Escape** to close it.
+
+### Project documentation
+
+[AI steering](./AI-STEERING.md) · [Architecture diagram](./ARCHITECTURE.md) · [Research](./RESEARCH.md) · [Decision record](./DECISIONS.md) · [Benchmarks](./BENCHMARKS.md) · [Testing and CI](./TESTING.md)
+
 ## A one-minute product review
 
 | Try this | Expected behaviour | What it demonstrates |
@@ -52,13 +64,17 @@ flowchart TD
     Load -->|Invalid or missing| Retry["Show retry"]
     Retry --> Load
     Load --> Index["Prepare search keys"]
-    Input["User input"] --> Normalize["Normalise query"]
+    Input["User input or shared link"] --> Parse["Read status and state"]
+  Parse --> Normalize["Normalise query"]
     Normalize --> Rank["Match and rank"]
     Index --> Rank
     Rank --> Filter["Apply state and status"]
     Filter -->|No hits| Recover["Explain and offer recovery"]
     Filter -->|Hits| Page["Render one page"]
-    Page --> Detail["Open company record"]
+    Filter --> Export["Export filtered CSV"]
+  Page --> Detail["Open company record"]
+  Page --> Pair["Compare two CINs"]
+  Detail --> Recent["Local recent records"]
 ```
 
 | Boundary | Responsibility | Why it is separate |
@@ -66,6 +82,7 @@ flowchart TD
 | [index.html](./index.html) | Semantic form, template, help and detail dialog, original inline illustration | Layout changes do not require changes to ranking. |
 | [styles.css](./styles.css) | Desktop columns, compact phone rows, focus and motion preferences | The same content works across widths without duplicate markup. |
 | [search.mjs](./search.mjs) | Validate the snapshot, prepare keys, search, rank and filter | Pure functions can run against all 600 records in Node without a browser. |
+| [discovery.mjs](./discovery.mjs) | Query interpretation, suggestions, field comparison, highlights and exports | Separates assistance from the deterministic result order. |
 | [app.mjs](./app.mjs) | Fetch once, handle inputs, format dates and rupees, manage pages and dialog | DOM work is limited to the current page. Data values use textContent. |
 | [test.mjs](./test.mjs), [audit.mjs](./audit.mjs), [checks.html](./checks.html) | Regression assertions, controlled retrieval experiment and browser behaviour | Each answers a different question about correctness, quality or presentation. |
 
@@ -141,15 +158,16 @@ flowchart TD
     H -->|Regression| F
 ```
 
-No install, build, key or paid service is needed. From the repository root, use Node 20 or later and Python 3.
+The app and Node search tests need no install, build, key or paid service. The optional [cross-browser suite](./TESTING.md) uses Playwright. From the repository root, use Node 20 or later and Python 3.
 
 ```sh
 node test.mjs
 node audit.mjs
-python3 -m http.server 8000
+node benchmark.mjs
+python3 -m http.server 8182 --bind 127.0.0.1
 ```
 
-Open [the local app](http://localhost:8000/) and [the browser checks](http://localhost:8000/checks.html). HTTP is required to fetch ES modules and the CSV. GitHub Pages publishes the main branch root.
+Open [the local app](http://127.0.0.1:8182/) and [the browser checks](http://127.0.0.1:8182/checks.html). HTTP is required to fetch ES modules and the CSV. GitHub Pages publishes the main branch root.
 
 - **Regression suite** — Every CIN round-trips to its original row. Every current and populated former name retains its source record. A deletion variant is checked for each name. All 10 × 4 state/status combinations are compared with a direct scan. Additional tests cover malformed data, long input, typos and collisions.
 - **Browser suite** — Each width tests overflow, initial count, next page, detail dialog, prefix, exact twins, state and reset. Eight assertions × five widths = 40. The 320 CSS pixel case follows [W3C reflow guidance](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html). 390 represents a wider phone, 768 tests the desktop side of the 760 breakpoint, 1024 checks a compact laptop and 1440 a wide screen. These are viewport simulations, not five physical devices.

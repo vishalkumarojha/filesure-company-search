@@ -1,0 +1,47 @@
+# Architecture and data flow
+
+[Application](./app.mjs) · [Search](./search.mjs) · [Discovery helpers](./discovery.mjs) · [Tests](./TESTING.md)
+
+## Two separate paths
+
+The initial request downloads a fixed dataset. The browser handles all subsequent search, filtering, comparison and CSV creation locally. Browser history entries and copied URLs never serve as executable instructions. Fields are rendered with text nodes.
+
+```mermaid
+flowchart TD
+  File["Bundled CSV"] --> Validate["Check header, IDs and row count"]
+  Validate -->|Invalid| Retry["Retry loading"]
+  Retry --> Validate
+  Validate -->|Valid| Keys["Normalised keys and word dictionary"]
+  Fields["Text and explicit filters"] --> Parse["Extract status and state"]
+  Link["URL fragment"] --> Restore["Restore query, filters and page"]
+  Parse --> Search["Rank matches"]
+  Restore --> Search
+  Keys --> Search
+  Search --> Narrow["Intersect filters"]
+  Search -->|Weak or absent| Hint["Optional spelling suggestion"]
+  Hint -->|User accepts| Fields
+  Narrow --> Export["Export all filtered rows"]
+  Narrow --> Page["Render 20 results"]
+  Page --> Detail["Open one company"]
+  Detail --> Recent["Five local CINs"]
+  Page --> Pair["Select two CINs"]
+  Pair --> Diff["Compare seven fields"]
+```
+
+## Boundaries and invariants
+
+- **Source.** The CSV parser targets this seven-column unquoted snapshot. Reject malformed headers, mismatched field counts, empty names and invalid duplicate keys. The test suite checks the complete file digest. The digest is a regression guard, not a browser-side verification of authenticity.
+- **Parser.** Leading status and trailing “in [state]” must match options derived from the file. For example, “Active logistics companies in Telangana” becomes Logistics, Telangana and Active. The visible selects show what was inferred. A manual filter change keeps the remaining search text and lets the selection take precedence. The grammar does not attempt arbitrary language understanding.
+- **Ranking.** A record contributes only its strongest match. Complete CIN equality wins exclusively. Otherwise use exact, prefix, substring and one-edit matches in that order. See the [ranking rationale](./README.md#how-the-ranking-works).
+- **Hints.** A separate dynamic programming pass compares unknown alphabetic tokens with dataset vocabulary only when there is no stronger match. It skips numbers and long input. It never changes the result set until the user accepts a suggestion. Its cost is proportional to vocabulary size times the product of token lengths.
+- **Selection.** A Map keyed by CIN retains up to two records across pages and searches. The user can explicitly clear it. Comparing raw values before formatting means display rounding cannot hide differences.
+- **Persistence.** Store only the last five opened CINs. Ignore unknown entries. Clear history deletes the saved list. If storage is unavailable the feature falls back to the current session.
+- **Portability.** Copy link encodes the query, state, status and one-based page in a URL fragment. The fragment is readable to recipients. It excludes recent history and selected companies. CSV export includes all filtered rows, in result order, with the original seven fields.
+
+## Failure handling
+
+A network or parsing failure offers retry. A successful search eliminated by filters gives an unfiltered count and a clear-filters action. A genuinely empty search suggests shorter text. An invalid shared filter is discarded, and page numbers are bounded. A denied clipboard operation displays a manually copyable URL.
+
+## Deployment
+
+GitHub Pages publishes the repository root. The [verification workflow](./.github/workflows/verify.yml) runs independently with read-only repository access. It reports failures but does not gate Pages publication. A production rollout should require successful checks before promotion.
