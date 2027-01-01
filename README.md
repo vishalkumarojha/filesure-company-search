@@ -14,7 +14,7 @@
 
 ### Project documentation
 
-[AI steering](./AI-STEERING.md) · [Architecture diagram](./ARCHITECTURE.md) · [Research](./RESEARCH.md) · [Decision record](./DECISIONS.md) · [Benchmarks](./BENCHMARKS.md) · [Testing and CI](./TESTING.md)
+[Read the AI audit conversation](./ai-chats/filesure-project.md) · [AI steering](./AI-STEERING.md) · [Architecture diagram](./ARCHITECTURE.md) · [Research](./RESEARCH.md) · [Decision record](./DECISIONS.md) · [Benchmarks](./BENCHMARKS.md) · [Testing and CI](./TESTING.md)
 
 ## A one-minute product review
 
@@ -43,7 +43,7 @@ The point values come from the FileSure candidate brief. They sum to 100, so eac
 
 | Area | Points | Evidence in this project |
 | --- | ---: | --- |
-| AI steering | 35 | Decision log below, rejection of the first UI, failure cases and commit history. The original chat export is a separate deliverable. |
+| AI steering | 35 | Decision log below, rejection of the first UI, failure cases and commit history. [Audit conversation](./ai-chats/filesure-project.md) with all three requests and responses. |
 | System architecture | 20 | Data flow, module boundaries, ranking, performance and alternatives |
 | Functionality | 20 | [Deterministic tests](./test.mjs), [retrieval experiment](./audit.mjs), [browser checks](./checks.html) |
 | Presentation | 15 | Reproducible examples and an end-to-end trace. A personal walkthrough is required separately. |
